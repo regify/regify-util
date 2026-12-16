@@ -242,12 +242,26 @@ START_TEST ( misc ) {
     ret = ruSemiRandomNumber(0, -6);
     fail_unless(ret == -6, retText, test, -6, ret);
 
-    test = "ruTimeFormat";
+    test = "ruEmailDate";
+    perm_chars eDate = ruEmailDate(1797407513);
+    ck_assert_str_eq(eDate, "Wed, 16 Dec 2026 07:51:53 +0000");
+
+    eDate = ruEmailDate(0);
+    ck_assert_str_eq(eDate, "Thu, 01 Jan 1970 00:00:00 +0000");
+
     char timeStr[20];
     char timeStr2[20];
     rusize stlen = sizeof(timeStr);
     memset(timeStr, 0, stlen);
-    const char* format = "%Y-%m-%d %H:%M:%S";
+
+    // Mon, 01 Jan 2023 00:00:00 +0100
+    ruUtcFormat("%a, %d %b %Y", stlen, &(timeStr)[0], ruTimeSec());
+    eDate = ruEmailDate(-1);
+    fail_unless(ruStrStartsWith(eDate, timeStr, &ret) == true, retText, test, want, is);
+
+    test = "ruTimeFormat";
+    memset(timeStr, 0, stlen);
+    perm_chars format = "%Y-%m-%d %H:%M:%S";
     ruTimeFormat(NULL, stlen, timeStr, 0);
     ck_assert_str_eq(timeStr, "");
 
