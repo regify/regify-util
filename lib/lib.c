@@ -394,6 +394,34 @@ int timeFormat(trans_chars format, rusize len, alloc_chars timeStr, sec_t timese
     return (int) tv.usec;
 }
 
+RUAPI perm_chars ruEmailDate(sec_t timesecs) {
+    static const char *const weekdays[] = {
+        "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
+    };
+    static const char *const months[] = {
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    };
+    static RU_THREAD_LOCAL char buf[33];
+    buf[0] = '\0';
+    if (timesecs < 0) {
+        timesecs = ruTimeSec();
+    }
+    const time_t tsecs = (time_t)timesecs;
+    ruZeroedStruct(struct tm, utc);
+
+#ifdef _WIN32
+    if (gmtime_s(&utc, &tsecs) != 0) return buf;
+#else
+    if (!gmtime_r(&tsecs, &utc)) return buf;
+#endif
+
+    snprintf(buf, sizeof(buf), "%s, %02d %s %04d %02d:%02d:%02d +0000",
+                       weekdays[utc.tm_wday], utc.tm_mday, months[utc.tm_mon],
+                       utc.tm_year + 1900, utc.tm_hour, utc.tm_min, utc.tm_sec);
+    return buf;
+}
+
 RUAPI int ruTimeFormat(trans_chars format, rusize len, alloc_chars timeStr, sec_t timesecs) {
     return timeFormat(format, len, timeStr, timesecs, false);
 }

@@ -605,6 +605,14 @@ RUAPI sec_t ruTimeParse(trans_chars dateformat, trans_chars datestr);
 RUAPI sec_t ruUtcParse(trans_chars dateformat, trans_chars datestr);
 
 /**
+ * \brief Returns given timestamp or current time in RFC 5322 format
+ * @param timesecs if negative, current time will be used
+ * @return Formatted date string. Caller should copy this for persistence and
+ *         must not free.
+ */
+RUAPI perm_chars ruEmailDate(sec_t timesecs);
+
+/**
  * \brief Return the current local time formatted in given buffer
  * @param format format string for strftime
  * @param len length of the given buffer must include room for the null terminator
