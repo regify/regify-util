@@ -260,6 +260,82 @@ START_TEST(conds) {
 }
 END_TEST
 
+typedef struct condWaitState_ {
+    ruMutex mutex;
+    ruCond cond;
+    bool waiting;
+    bool released;
+    bool timedOut;
+} condWaitState;
+
+static ptr condWaitForSignal(ptr param) {
+    condWaitState* state = param;
+    ruMutexLock(state->mutex);
+    state->waiting = true;
+    while (!state->released) {
+        ruCondWait(state->cond, state->mutex);
+    }
+    ruMutexUnlock(state->mutex);
+    return NULL;
+}
+
+static ptr condWaitForTimeout(ptr param) {
+    condWaitState* state = param;
+    ruMutexLock(state->mutex);
+    ruCondWaitTil(state->cond, state->mutex, 25);
+    state->timedOut = true;
+    ruMutexUnlock(state->mutex);
+    return NULL;
+}
+
+START_TEST(condWaitHandoff) {
+    condWaitState state = {0};
+    state.mutex = ruMutexInit();
+    state.cond = ruCondInit();
+    ruThread waiter = ruThreadCreate(condWaitForSignal, NULL, &state);
+    fail_if(NULL == waiter, "failed creating condition waiter");
+
+    bool waiterWaiting = false;
+    for (int i = 0; i < 5000 && !waiterWaiting; i++) {
+        ruMutexLock(state.mutex);
+        waiterWaiting = state.waiting;
+        if (waiterWaiting) {
+            state.released = true;
+            ruCondSignal(state.cond);
+        }
+        ruMutexUnlock(state.mutex);
+        if (!waiterWaiting) ruSleepMs(1);
+    }
+    if (!waiterWaiting) {
+        ruMutexLock(state.mutex);
+        state.released = true;
+        ruCondSignal(state.cond);
+        ruMutexUnlock(state.mutex);
+    }
+
+    bool finished = ruThreadWait(waiter, 5, NULL);
+    fail_unless(waiterWaiting, "condition waiter did not enter its wait");
+    fail_unless(finished, "condition waiter did not finish after handoff");
+    ruCondFree(state.cond);
+    ruMutexFree(state.mutex);
+}
+END_TEST
+
+START_TEST(condWaitTimeout) {
+    condWaitState state = {0};
+    state.mutex = ruMutexInit();
+    state.cond = ruCondInit();
+    ruThread waiter = ruThreadCreate(condWaitForTimeout, NULL, &state);
+    fail_if(NULL == waiter, "failed creating timed condition waiter");
+
+    bool finished = ruThreadWait(waiter, 5, NULL);
+    fail_unless(finished, "timed condition waiter did not finish");
+    fail_unless(state.timedOut, "condition waiter did not return from timeout");
+    ruCondFree(state.cond);
+    ruMutexFree(state.mutex);
+}
+END_TEST
+
 TCase* threadTests(void) {
     TCase *tcase = tcase_create("thread");
     tcase_add_test(tcase, api);
@@ -268,6 +344,8 @@ TCase* threadTests(void) {
     tcase_add_test(tcase, timeout);
 #endif
     tcase_add_test(tcase, conds);
+    tcase_add_test(tcase, condWaitHandoff);
+    tcase_add_test(tcase, condWaitTimeout);
     return tcase;
 }
 

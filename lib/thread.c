@@ -637,6 +637,13 @@ RUAPI void ruCondSignal(ruCond c) {
 #endif
 }
 
+#if muxDbg && !defined(_WIN32)
+static void muxCondWaitReacquired(void* context) {
+    Mux* mux = context;
+    mux->lCnt++;
+}
+#endif
+
 RUAPI void ruCondWaitTil(ruCond c, ruMutex m, int32_t msTimeout) {
     int32_t ret;
     Mux *mux = MuxGet(m, &ret);
@@ -651,11 +658,21 @@ RUAPI void ruCondWaitTil(ruCond c, ruMutex m, int32_t msTimeout) {
     }
 #ifdef _WIN32
     if (!msTimeout) msTimeout = INFINITE;
+#if muxDbg
+    mux->ulCnt++;
+#endif
     if (!SleepConditionVariableCS(&cond->cond, &mux->mux, msTimeout) &&
             GetLastError() != ERROR_TIMEOUT) {
         ruCritLogf("failed SleepConditionVariableSRW error: %d", GetLastError());
     }
+#if muxDbg
+    mux->lCnt++;
+#endif
 #else
+#if muxDbg
+    mux->ulCnt++;
+    pthread_cleanup_push(muxCondWaitReacquired, mux);
+#endif
     if (msTimeout) {
         ruZeroedStruct(struct timeval, r);
         ruZeroedStruct(struct timespec, request);
@@ -673,6 +690,10 @@ RUAPI void ruCondWaitTil(ruCond c, ruMutex m, int32_t msTimeout) {
     } else {
         pthread_cond_wait(&cond->cond, &mux->mux);
     }
+#if muxDbg
+    pthread_cleanup_pop(0);
+    mux->lCnt++;
+#endif
 #endif
 }
 
@@ -750,7 +771,7 @@ RUAPI void ruMutexLockLoc(ruMutex m, trans_chars filePath, trans_chars func,
     bool success = false;
     long end = ruTimeSec() + 10;
     while (end > ruTimeSec()) {
-        if (TryAcquireSRWLockExclusive(&mux->mux)) {
+        if (TryEnterCriticalSection(&mux->mux)) {
             success = true;
             break;
         }
@@ -783,7 +804,8 @@ RUAPI void ruMutexUnlockLoc(ruMutex m, trans_chars filePath, trans_chars func,
     mux->ulCnt++;
 #if muxDbg
     if (mux->ulCnt != (mux->lCnt + mux->tlCnt)) {
-        ruAbortm("Extra release error");
+        ruAbortf("Extra release error %s(%s:%d) l:%d t:%d u:%d", func,
+            ruBaseName((char*)filePath), line, mux->lCnt, mux->tlCnt, mux->ulCnt);
     }
     ruReplace(mux->lastCall, ruDupPrintf(
             "UL: %s(%s:%d) l:%d t:%d u:%d", func, ruBaseName((char*)filePath),
