@@ -21,7 +21,7 @@
  */
 #include "tests.h"
 
-const char *failText = "failed wanted ret '%d' but got '%d'";
+static const char *failText = "failed wanted ret '%d' but got '%d'";
 
 START_TEST ( api ) {
     int32_t ret, exp;

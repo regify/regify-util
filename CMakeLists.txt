@@ -300,6 +300,7 @@ set(INCLUDES
         include/regify-util/map.h
         include/regify-util/regex.h
         include/regify-util/string.h
+        include/regify-util/stringCache.h
         include/regify-util/thread.h
         include/regify-util/types.h
         )

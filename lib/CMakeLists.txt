@@ -184,7 +184,7 @@ endif()
 # icu.cpp compiled as C++ so we can use thread_local on ios9+
 # And also to cope with C++ symbols stemming from ICU
 set(SRCS cleaner.c html.c icu.cpp ini.c io.c json.c kvstore.c lib.c list.c
-        logging.c map.c regex.c string.c thread.c types.c regify-util.c)
+    logging.c map.c regex.c string.c stringCache.c thread.c types.c regify-util.c)
 
 if (WIN AND NOT MINGW)
     list(APPEND SRCS wingetopt.c)

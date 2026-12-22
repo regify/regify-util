@@ -57,6 +57,7 @@ TCase* miscTests(void);
 TCase* listTests(void);
 TCase* regexTests(void);
 TCase* stringTests(void);
+TCase* scTests(void);
 TCase* mapTests(void);
 TCase* setTests(void);
 TCase* ioTests(void);

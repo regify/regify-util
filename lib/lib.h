@@ -459,8 +459,6 @@ int32_t iniParseString(const char* string, ruIniCallback handler, void* user);
 /*
  *  Misc - Lib
  */
-void ruAbortf(trans_chars format, ...);
-void ruAbortm(trans_chars msg);
 void U_CALLCONV traceData( const void *context, int32_t fnNumber, int32_t level,
                            const char *fmt, va_list args);
 bool isUnReserved(uint8_t in);

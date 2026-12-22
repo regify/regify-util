@@ -24,9 +24,9 @@
  * \copyright regify. This project is released under the MIT License.
  *
  * The regify utility package is a collection of general utilities ranging from
- * \ref string, over collections like \ref list or \ref hashmap to \ref logging,
- * \ref regex and abstracted storage such as \ref kvstore_sec. There are also \ref
- * io utilities.
+ * \ref string, \ref stringcache, over collections like \ref list or
+ * \ref hashmap to \ref logging, \ref regex and abstracted storage such as
+ * \ref kvstore_sec. There are also \ref io utilities.
  * It is designed to run on Unix derivatives (Linux, Mac OSX tested), Windows,
  * Android and iOS.
  * All char* input/output is expected to be valid UTF-8.
@@ -712,6 +712,7 @@ typedef void* ruCleaner;
 #include <regify-util/thread.h>
 #include <regify-util/string.h>
 #include <regify-util/map.h>
+#include <regify-util/stringCache.h>
 #include <regify-util/cleaner.h>
 #include <regify-util/ini.h>
 #include <regify-util/io.h>
@@ -726,6 +727,31 @@ typedef void* ruCleaner;
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */
+
+/**
+ * \brief Aborts process after writing given message to stderr.
+ * @param format The format specifier for the remaining arguments.
+ * @param ... The remaining arguments that make up the log message.
+ * \ingroup misc
+ */
+void ruAbortf(trans_chars format, ...);
+
+/**
+ * \brief Aborts process after writing given message to stderr.
+ * @param msg The message to log.
+ * \ingroup misc
+ */
+void ruAbortm(trans_chars msg);
+
+/**
+ * \brief Aborts process after writing given message to ruCritLog and stderr.
+ * @param format The format specifier for the remaining arguments.
+ * @param ... The remaining arguments that make up the log message.
+ * \ingroup misc
+ */
+#define ruHandleFatal(format, ...) \
+    ruCritLogf(format, __VA_ARGS__); \
+    ruAbortf(format, __VA_ARGS__);
 
 #if !defined(__ANDROID__)
 /**
