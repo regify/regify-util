@@ -20,13 +20,21 @@
  * SOFTWARE.
  */
 #include "lib.h"
+static int abortMsDelay = 0; // timeout before we segfault
 
 static void ruAbort(void) {
     // crash here
+    ruSleepMs(abortMsDelay);
     abort();
 }
 
-void ruAbortf(trans_chars format, ...) {
+RUAPI int ruAbortMsDelay(int delayMs) {
+    int cur = abortMsDelay;
+    if (delayMs >= 0) abortMsDelay = delayMs;
+    return cur;
+}
+
+RUAPI void ruAbortf(trans_chars format, ...) {
     va_list args;
     va_start(args, format);
     vfprintf(stderr, format, args);
@@ -35,7 +43,7 @@ void ruAbortf(trans_chars format, ...) {
     ruAbort();
 }
 
-void ruAbortm(trans_chars msg) {
+RUAPI void ruAbortm(trans_chars msg) {
     fprintf(stderr, "%s", msg);
     fprintf(stderr, EOL);
     ruAbort();

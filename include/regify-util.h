@@ -729,19 +729,29 @@ extern "C" {
 #endif /* __cplusplus */
 
 /**
+ * \brief Sets the number of milliseconds to pause before aborting.
+ *
+ * This is generally desirable to allow logging to complete before aborting.
+ * @param delayMs Number of milliseconds to pause before aborting. Ignored if
+ *                negative to be used to just get the current value.
+ * @return Old delay value.
+ */
+RUAPI int ruAbortMsDelay(int delayMs);
+
+/**
  * \brief Aborts process after writing given message to stderr.
  * @param format The format specifier for the remaining arguments.
  * @param ... The remaining arguments that make up the log message.
  * \ingroup misc
  */
-void ruAbortf(trans_chars format, ...);
+RUAPI void ruAbortf(trans_chars format, ...);
 
 /**
  * \brief Aborts process after writing given message to stderr.
  * @param msg The message to log.
  * \ingroup misc
  */
-void ruAbortm(trans_chars msg);
+RUAPI void ruAbortm(trans_chars msg);
 
 /**
  * \brief Aborts process after writing given message to ruCritLog and stderr.
